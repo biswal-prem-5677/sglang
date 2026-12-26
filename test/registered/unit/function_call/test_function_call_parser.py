@@ -6056,6 +6056,10 @@ class TestLfm2HyphenatedIdentifiers(CustomTestCase):
                 name="get_weather",
                 parameters={"type": "object"},
             ),
+            function_tool(
+                name="run_shell",
+                parameters={"type": "object"},
+            ),
         ]
 
     def _parse(self, text):
@@ -6138,6 +6142,14 @@ class TestLfm2HyphenatedIdentifiers(CustomTestCase):
         self.assertEqual(rewritten, source)
         self.assertIn("fake-tool(fake-arg=1)", rewritten)
         self.assertTrue(marker)
+
+    def test_nested_quote_value_restores_hyphenated_text(self):
+        result = self._parse("run_shell(cmd='echo 'run my-script(1)' now')")
+        self.assertEqual(len(result.calls), 1)
+        self.assertEqual(
+            json.loads(result.calls[0].parameters),
+            {"cmd": "echo 'run my-script(1)' now"},
+        )
 
     def test_streaming_hyphenated_tool_and_argument(self):
         detector = Lfm2Detector()

@@ -148,6 +148,22 @@ def _restore_hyphenated_identifier(name: str, marker: str) -> str:
     return name.replace(marker, "-")
 
 
+def _restore_hyphenated_values(value: Any, marker: str) -> Any:
+    """Restore marker substitutions in decoded argument values recursively."""
+    if isinstance(value, str):
+        return value.replace(marker, "-")
+    if isinstance(value, (list, tuple)):
+        return [_restore_hyphenated_values(item, marker) for item in value]
+    if isinstance(value, dict):
+        return {
+            _restore_hyphenated_values(key, marker): _restore_hyphenated_values(
+                item, marker
+            )
+            for key, item in value.items()
+        }
+    return value
+
+
 def _rename_reserved_kwargs(text: str) -> Tuple[str, bool]:
     """Rename Python-keyword parameter names so the text parses.
 
@@ -698,6 +714,9 @@ class Lfm2Detector(BaseFormatDetector):
             except ValueError as e:
                 logger.warning(f"Failed to parse argument {keyword.arg}: {e}")
                 return None
+
+        if hyphen_marker is not None:
+            arguments = _restore_hyphenated_values(arguments, hyphen_marker)
 
         if restore_reserved_kwarg:
             # Unconditional restore would rewrite a parameter literally
